@@ -304,6 +304,14 @@ export default function ProductionClient({ hospitalCode, token, active = true, c
                       {ficha.patient_name && <p className="mt-1">{ficha.patient_name}</p>}
                       <p className="mt-1 text-xs text-zinc-500">{dateLabel(ficha.procedure_date)}{ficha.record_number ? ` · Prontuário ${ficha.record_number}` : ""}</p>
                       <p className="mt-1 text-xs font-semibold text-zinc-600">{ficha.version === null ? "Preliminar" : `Fechada · v${ficha.version}`}</p>
+                      {ficha.handoffDocuments && <details className="mt-2 text-xs text-zinc-600">
+                        <summary className="cursor-pointer font-semibold">Passagem de plantão · {ficha.handoffDocuments.length} {ficha.handoffDocuments.length === 1 ? "ficha" : "fichas"}</summary>
+                        <ul className="mt-1">
+                          {ficha.handoffDocuments.map(({ order, professional }, position) =>
+                            <li key={position}>Ficha {order} · {professional ?? "Profissional indisponível"}</li>)}
+                        </ul>
+                        <p className="mt-1">Consulte os PDFs na Coordenação.</p>
+                      </details>}
                     </td>
                     <td className="px-4 py-4"><span className="inline-block rounded-full border border-[#b9963b]/20 bg-[#f6f7f1] px-3 py-1 text-xs font-bold text-[#506047]">{ficha.plan_name ?? "—"}</span></td>
                     <td className="px-4 py-4">{ficha.anesthesiologist_name ?? "—"}{ficha.crm && <p className="text-zinc-600">CRM {ficha.crm}</p>}</td>

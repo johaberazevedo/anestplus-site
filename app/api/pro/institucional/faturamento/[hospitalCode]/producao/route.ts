@@ -1,6 +1,7 @@
 import { billingNameKey, isBillingDate } from "@/lib/institutional-billing";
 import { billingReply as reply, billingTiming, getBillingHospital } from "@/lib/institutional-billing-access";
 import { calculateOfficialBilling, officialBillingContext } from "@/lib/institutional-billing-calculation";
+import { handoffDocumentKey, selectBillingHandoffs } from "@/lib/institutional-billing-handoff";
 import { productionSpreadsheet, summarizeProduction, type BillingSource } from "@/lib/institutional-billing-production";
 import { publicationUnavailable, readBillingCalculationContext } from "@/lib/institutional-billing-publication-rpc";
 import { readBillingSnapshot, type BillingCompetence, type BillingReadReport, type BillingVersionSelection, type BillingVersionDetails, type BillingReadCase } from "@/lib/institutional-billing-reading";
@@ -52,7 +53,7 @@ async function listCases(hospitalCode: string, months: string[], from: string, t
   while (count === null || cases.length < count) {
     const offset = cases.length;
     const { data, count: available, error } = await supabaseAdmin.from(cycleTables.production)
-      .select("user_id,document_id,patient_name,anesthesia_type,record_number,procedure_date,procedure_name,plan_name,anesthesiologist_name,crm,start_date_time,end_date_time,period:institutional_billing_periods!inner(state,expires_at)",
+      .select("user_id,document_id,patient_name,anesthesia_type,record_number,procedure_date,procedure_name,plan_name,anesthesiologist_name,crm,start_date_time,end_date_time,handoff,period:institutional_billing_periods!inner(state,expires_at)",
         offset === 0 ? { count: "exact" } : undefined)
       .eq("hospital_code", hospitalCode).in("competence_month", months)
       .eq("period.state", "open").gt("period.expires_at", new Date().toISOString())
@@ -122,11 +123,18 @@ async function readProduction(request: Request, hospital: { code: string; actorI
       periods = current;
       continue;
     }
-    const matchingCases = cases.filter(matches);
+    const handoffs = selectBillingHandoffs(cases);
+    const matchingCases = cases.filter((source) => handoffs.get(handoffDocumentKey(source))?.primary !== false && matches(source));
     if (matchingCases.length && config instanceof Response) return config;
     const openRows = matchingCases.length ? await timing.measure("calculo", () =>
       calculateOfficialBilling(matchingCases, officialBillingContext(config, hospitalCode))
-        .map(({ item }, index) => ({ rowKey: `${item.id}:${matchingCases[index].user_id}`, item: { ...item, version: null } }))) : [];
+        .map(({ item }, index) => {
+          const rowKey = handoffDocumentKey(matchingCases[index]);
+          const handoff = handoffs.get(rowKey);
+          return { rowKey, item: { ...item, version: null, ...(handoff && { handoffDocuments: handoff.documents }),
+            ...(handoff?.pending && { pending: handoff.pending, amountCents: null, baseAmountCents: null,
+              additions: [], billedMinutes: null, rule: null, startsOn: null, publication: undefined }) } };
+        })) : [];
     const closedRows = snapshots.flatMap(({ stored, month, version }) => readBillingSnapshot(stored?.snapshot, month, version));
     let versionDetails: BillingVersionDetails | undefined;
     const stored = snapshots[0]?.stored;

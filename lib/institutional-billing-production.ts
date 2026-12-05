@@ -3,6 +3,7 @@ import {
   parseBillingConfiguration, type AnesthesiaTechnique, type BillingAdditional,
   type BillingConfiguration, type BillingPlan, type BillingRule,
 } from "@/lib/institutional-billing";
+import type { BillingHandoff, HandoffDocument } from "@/lib/institutional-billing-handoff";
 
 export type BillingSource = {
   document_id: string;
@@ -16,6 +17,7 @@ export type BillingSource = {
   crm: string | null;
   start_date_time: string | null;
   end_date_time: string | null;
+  handoff?: BillingHandoff | null;
 };
 
 type AppliedAdditional = { label: string; amountCents: number };
@@ -32,8 +34,9 @@ type Calculation = {
   weekday: string | null;
 };
 
-export type ProductionCase = Omit<BillingSource, "document_id"> & Calculation & {
+export type ProductionCase = Omit<BillingSource, "document_id" | "handoff"> & Calculation & {
   id: string; durationMinutes: number | null; technique: AnesthesiaTechnique | null;
+  handoffDocuments?: HandoffDocument[];
   publication?: { version: number; revisionId: string; ruleLabel: string | null };
 };
 export type ProductionReport = {

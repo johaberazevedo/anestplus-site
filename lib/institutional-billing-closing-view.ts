@@ -25,6 +25,7 @@ export type ClosingItemView = {
   blocker: string | null;
   previous: { included: boolean; amountCents: string | null } | null;
   changed: boolean;
+  handoffPrevious?: boolean;
 };
 
 export type ClosingDraft = {

@@ -3,9 +3,10 @@ import { isUuid } from "@/lib/admin-auth";
 import { billingNameKey, billingRuleLabel, isBillingDate } from "@/lib/institutional-billing";
 import { billingReply as reply, getBillingHospital } from "@/lib/institutional-billing-access";
 import { calculateOfficialBilling, officialBillingContext } from "@/lib/institutional-billing-calculation";
+import { handoffDocumentKey, previousHandoffReason } from "@/lib/institutional-billing-handoff";
 import {
   assertBillingCloseIntent, assertBillingCloseReview, billingCloseReview, billingCloseSnapshotDigest,
-  billingSourceForClosing, buildBillingClose, currentBillingMonth, keepsClosedPrice,
+  billingSourceForClosing, buildBillingClose, currentBillingMonth, keepsClosedPrice, selectClosingHandoffs,
   type BillingCloseRequest, type ClosingChoice, type ClosingContext,
 } from "@/lib/institutional-billing-closing";
 import { closingItemKey, type ClosingCompleted, type ClosingDraft, type ClosingReceipt } from "@/lib/institutional-billing-closing-view";
@@ -107,15 +108,21 @@ function draft(prepared: ClosingContext, month: string, choices?: ClosingChoice[
   const context = officialBillingContext(prepared.configs, prepared.period.hospital_code);
   const previous = prepared.latest_closed;
   const prior = new Map(previous?.snapshot.items.map((item) => [key(item), item]));
-  const choicesBySource = choices ? matchChoices(prepared, choices) : prepared.sources.map((source): ClosingChoice => {
+  const handoffs = selectClosingHandoffs(prepared.sources);
+  const defaults = choices ? matchChoices(prepared, choices) : prepared.sources.map((source): ClosingChoice => {
     const old = prior.get(key(source));
     return { user_id: source.user_id, document_id: source.document_id,
       included: old?.included ?? !previous, exclusion_reason: old?.exclusion_reason ?? null };
   });
+  const choicesBySource = prepared.sources.map((source, index): ClosingChoice =>
+    handoffs.get(handoffDocumentKey(source))?.primary === false
+      ? { user_id: source.user_id, document_id: source.document_id, included: false, exclusion_reason: previousHandoffReason }
+      : defaults[index]);
   const rowsToPrice = prepared.sources.flatMap((source, index) => {
     const choice = choicesBySource[index];
     const old = prior.get(key(source));
-    return choice.included && !keepsClosedPrice(old, choice) ? [{ index, source: billingSourceForClosing(source, choice) }] : [];
+    return choice.included && !keepsClosedPrice(old, choice) && !handoffs.get(handoffDocumentKey(source))?.pending
+      ? [{ index, source: billingSourceForClosing(source, choice) }] : [];
   });
   const values = calculateOfficialBilling(rowsToPrice.map(({ source }) => source), context);
   const priced = new Map(rowsToPrice.map(({ index }, position) => [index, values[position]]));
@@ -128,6 +135,7 @@ function draft(prepared: ClosingContext, month: string, choices?: ClosingChoice[
   let changed = 0;
   const rows = prepared.sources.map((source, index) => {
     const choice = choicesBySource[index];
+    const handoff = handoffs.get(handoffDocumentKey(source));
     const old = prior.get(key(source));
     const frozen = keepsClosedPrice(old, choice) ? old : null;
     const { item, evaluation } = priced.get(index) ?? {};
@@ -147,7 +155,9 @@ function draft(prepared: ClosingContext, month: string, choices?: ClosingChoice[
     if (!choice.included) {
       if (!choice.exclusion_reason) blocker = old || !previous
         ? "Informe a justificativa da exclusão." : "Decida se a ficha tardia será incluída ou justifique a exclusão.";
-      else excluded++;
+      else if (handoff?.primary !== false) excluded++;
+    } else if (handoff?.pending) {
+      blocker = handoff.pending;
     } else if (!validPlan) {
       blocker = "Selecione um plano financeiro cadastrado.";
     } else if (correction && !correction.reason) {
@@ -167,7 +177,8 @@ function draft(prepared: ClosingContext, month: string, choices?: ClosingChoice[
       rule: item?.publication?.ruleLabel ?? (item?.rule ? billingRuleLabel(item.rule) : string(rule?.label) ?? string(rule?.code)),
       startsOn: item?.startsOn ?? string(rule?.starts_on),
       publicationVersion: item?.publication?.version ?? (typeof frozenPublication?.version === "number" ? frozenPublication.version : null),
-      amountCents: amount === null ? null : Number(amount), blocker, changed: hasChanged,
+      amountCents: amount === null || (choice.included && handoff?.pending) ? null : Number(amount), blocker, changed: hasChanged,
+      ...(handoff?.primary === false && { handoffPrevious: true }),
       previous: old ? { included: old.included, amountCents: old.amount_cents } : null };
   });
   const previousTotal = previous?.snapshot.total_cents;

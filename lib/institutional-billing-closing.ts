@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { billingNameKey, billingRuleLabel, billingText, isBillingDate } from "@/lib/institutional-billing";
 import { calculateOfficialBilling, officialBillingContext, type OfficialBillingSource } from "@/lib/institutional-billing-calculation";
+import { handoffDocumentKey, previousHandoffReason, selectBillingHandoffs } from "@/lib/institutional-billing-handoff";
 
 type FinancialCorrection = { plan_name?: string; classification_id?: string; reason: string };
 export type ClosingChoice = { user_id: string; document_id: string; included: boolean; exclusion_reason: string | null;
@@ -36,6 +37,14 @@ export function billingSourceForClosing(source: OfficialBillingSource, choice: C
 
 export function keepsClosedPrice(old: FrozenItem | undefined, choice: ClosingChoice): old is FrozenItem {
   return Boolean(old?.included && choice.included && !choice.recalculate && !choice.correction);
+}
+
+export function selectClosingHandoffs(sources: ClosingContext["sources"]) {
+  return selectBillingHandoffs(sources.map((item) => {
+    const handoff = item.source?.handoff;
+    if (item.handoff != null && handoff == null) throw new Error("billing_close_source_mismatch");
+    return { ...item, handoff };
+  }));
 }
 
 function validChoice(choice: ClosingChoice) {
@@ -74,6 +83,7 @@ export function buildBillingClose(prepared: ClosingContext, choices: ClosingChoi
   const decisions = new Map(choices.map((choice) => [identity(choice), choice]));
   if (decisions.size !== choices.length) throw new Error("invalid_billing_close_choices");
   const previous = new Map(latest_closed?.snapshot.items.map((item) => [identity(item), item]));
+  const handoffs = selectClosingHandoffs(sources);
   if (new Set(sources.map(identity)).size !== sources.length) throw new Error("duplicate_billing_close_sources");
   const lines = sources.map((source) => {
     const key = identity(source);
@@ -82,6 +92,9 @@ export function buildBillingClose(prepared: ClosingContext, choices: ClosingChoi
         || !source.source || source.source.procedure_date !== source.procedure_date) {
       throw new Error("billing_close_source_mismatch");
     }
+    const handoff = handoffs.get(handoffDocumentKey(source));
+    if (handoff && ((!handoff.primary && (choice.included || choice.exclusion_reason !== previousHandoffReason))
+        || (handoff.pending && choice.included))) throw new Error("invalid_billing_handoff_choice");
     if (choice.correction?.plan_name !== undefined && calculation.plans.filter(({ plan_name }) =>
       billingNameKey(plan_name) === billingNameKey(choice.correction!.plan_name)).length !== 1) throw new Error("invalid_financial_plan");
     const old = previous.get(key);

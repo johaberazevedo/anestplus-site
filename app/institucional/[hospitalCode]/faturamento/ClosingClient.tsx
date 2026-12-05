@@ -32,6 +32,11 @@ type Correction = NonNullable<ClosingChoice["correction"]>;
 function ReviewRow({ row, choice, plans, rectifying, update }: {
   row: ClosingItemView; choice: ClosingChoice; plans: string[]; rectifying: boolean; update: (choice: ClosingChoice) => void;
 }) {
+  if (row.handoffPrevious) return <article className="rounded-2xl border border-zinc-200 p-4 text-sm text-zinc-600">
+    <h3 className="font-bold text-zinc-900">{row.procedure ?? "Procedimento sem nome"}</h3>
+    <p>{dateLabel(row.date)}{row.professional && ` · ${row.professional}`}</p>
+    <p>{choice.exclusion_reason}</p>
+  </article>;
   const correction = choice.correction;
   const frozen = Boolean(row.previous?.included && !choice.recalculate && !choice.correction);
   const late = rectifying && !row.previous;

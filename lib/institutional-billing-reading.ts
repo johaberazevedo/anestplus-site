@@ -1,4 +1,5 @@
 import { isBillingDate } from "@/lib/institutional-billing";
+import { parseBillingHandoff, previousHandoffReason, selectBillingHandoffs } from "@/lib/institutional-billing-handoff";
 import type { ProductionCase, ProductionReport } from "@/lib/institutional-billing-production";
 
 export type BillingVersionSelection = { month: string; version: number };
@@ -46,6 +47,10 @@ function cents(value: unknown) {
   return typeof parsed === "number" && Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function minutes(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 export function readBillingSnapshot(value: unknown, month: string, version: number) {
   const snapshot = record(value);
   const invalid = () => new Error("invalid_billing_snapshot");
@@ -66,6 +71,8 @@ export function readBillingSnapshot(value: unknown, month: string, version: numb
 
     const amountCents = cents(item.amount_cents);
     const rule = record(item.rule_snapshot);
+    const handoff = parseBillingHandoff(source.handoff);
+    if (source.handoff != null && !handoff) throw invalid();
     const correction = record(rule?.correction);
     const applied = record(correction?.applied);
     const publication = record(rule?.publication);
@@ -91,10 +98,19 @@ export function readBillingSnapshot(value: unknown, month: string, version: numb
       ...(typeof publication?.version === "number" && typeof publication.revisionId === "string"
         ? { publication: { version: publication.version, revisionId: publication.revisionId, ruleLabel: text(publication.ruleLabel) } } : {}),
       baseAmountCents: item.included ? cents(rule?.base_cents) : null, additions: [], pending: exclusionReason,
-      durationMinutes: null, billedMinutes: null, technique: null, timeZone: "", weekday: null, shift: null,
+      durationMinutes: handoff ? minutes(rule?.duration_minutes) : null,
+      billedMinutes: handoff ? minutes(rule?.billed_minutes) : null,
+      technique: null, timeZone: "", weekday: null, shift: null,
     };
-    return { rowKey, item: itemView };
+    return { rowKey, item: itemView, owner, handoff };
   });
   if (String(snapshot.total_cents) !== total.toString()) throw invalid();
-  return cases;
+  const handoffs = selectBillingHandoffs(cases.map(({ item, owner, handoff }) => ({
+    ...item, document_id: item.id, user_id: owner, handoff,
+  })));
+  return cases.flatMap(({ rowKey, item }) => {
+    const handoff = handoffs.get(rowKey);
+    if (handoff && !handoff.primary && item.exclusionReason === previousHandoffReason) return [];
+    return [{ rowKey, item: handoff ? { ...item, handoffDocuments: handoff.documents } : item }];
+  });
 }

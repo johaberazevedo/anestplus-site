@@ -1,5 +1,6 @@
 import { authenticateProHospitalToken, getProHospitalLinksForUser } from "@/lib/pro-hospital-access";
 import { submitInstitutionalPDF, type InstitutionalDelivery } from "@/lib/pro-institutional-submission";
+import { parseBillingHandoff } from "@/lib/institutional-billing-handoff";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { extractTrustMarker } from "@/lib/trust/extractTrustMarker";
 import { verifyTrustSignature } from "@/lib/trust/verifyTrustSignature";
@@ -67,6 +68,7 @@ function signedMetadata(payload: string) {
     anesthesiologist?: { name?: unknown; crm?: unknown };
     procedure?: { procedure?: unknown; plan?: unknown; anesthesiaPlan?: unknown };
     caseTiming?: { procedureDateISO8601?: unknown; startISO8601?: unknown; endISO8601?: unknown };
+    institution?: { handoff?: unknown };
   };
   const patientName = signedText(data.patient?.name);
   const recordNumber = signedText(data.patient?.recordNumber);
@@ -77,8 +79,10 @@ function signedMetadata(payload: string) {
   const start = signedTimestamp(data.caseTiming?.startISO8601);
   const rawEnd = data.caseTiming?.endISO8601;
   const end = rawEnd == null ? null : signedTimestamp(rawEnd);
+  const handoff = data.institution?.handoff === undefined ? null : parseBillingHandoff(data.institution.handoff);
   if (!patientName || !recordNumber || !professional || !crm || !anesthesia || !performedAt || !start
-      || (rawEnd != null && (!end || end < start))) return null;
+      || (rawEnd != null && (!end || end < start))
+      || (data.institution?.handoff !== undefined && (!handoff || performedAt !== start))) return null;
   return {
     patient_name: patientName, record_number: recordNumber,
     anesthesiologist_name: professional, crm,
@@ -86,6 +90,7 @@ function signedMetadata(payload: string) {
     plan_name: signedText(data.procedure?.plan),
     procedure_date: procedureDayFormatter.format(new Date(performedAt)),
     start_date_time: start, end_date_time: end, anesthesia_type: anesthesia,
+    ...(handoff && { handoff }),
   };
 }
 
