@@ -42,11 +42,10 @@ export function selectBillingHandoffs(sources: Source[]) {
       row.procedure_date !== final.procedure_date || row.record_number?.trim() !== final.record_number?.trim()
       || Date.parse(row.start_date_time ?? "") !== start
       || (index > 0 && (row.handoff.order === group[index - 1].handoff.order || !group[index - 1].handoff.continues)));
-    const incomplete = final.handoff.continues || group.some((row, index) => row.handoff.order !== index + 1);
     const end = Date.parse(final.end_date_time ?? "");
+    // Continuidade indicada e posições ausentes não invalidam as fichas que já chegaram.
     const pending = conflicting ? "Confira a sequência, o prontuário e o início das fichas desta passagem de plantão."
-      : incomplete ? "Passagem de plantão aguardando as fichas da sequência completa."
-        : !Number.isFinite(end) || end <= start ? "Informe o término da anestesia na ficha final da passagem." : null;
+      : !Number.isFinite(end) || end <= start ? "Informe o término da anestesia na ficha final da passagem." : null;
     const documents = group.map((row) => ({ order: row.handoff.order, professional: row.anesthesiologist_name }));
     for (const row of group) selections.set(handoffDocumentKey(row), { primary: row === final, pending, documents });
   }
