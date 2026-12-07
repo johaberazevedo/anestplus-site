@@ -181,6 +181,9 @@
 .versionTotals dd { white-space: nowrap; color: inherit; font-size: inherit; line-height: inherit; font-variant-numeric: tabular-nums; font-weight: 650; }
 
 .contact { background: #eee9d9; border-top: 1px solid #dbd6c6; }
+.contractDetails { margin-top: 1.35rem; }
+.contractDetails h3 { scroll-margin-top: 5rem; }
+.contractDetails p { margin-top: .65rem; }
 .footer { background: #161a15; color: #d4dbcc; padding-block: 1.8rem; font-size: .83rem; }
 .footer > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1rem; }
 .footer nav { display: flex; flex-wrap: wrap; gap: .55rem 1.35rem; }

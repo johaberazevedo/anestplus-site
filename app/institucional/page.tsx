@@ -78,6 +78,7 @@ export default function Institucional() {
               <p>O anestesiologista registra e assina a ficha no Anest+ Pro. Com os módulos habilitados e os acessos autorizados, a coordenação confere os documentos recebidos e a equipe responsável apura os valores e fecha a competência.</p>
               <div className={styles.actions}>
                 <a className={styles.goldButton} href={whatsappUrl} target="_blank" rel="noopener noreferrer">Agendar demonstração <ArrowUpRight size={17} aria-hidden="true" /></a>
+                <a className={styles.textLink} href="#contratacao">Como funciona a contratação <ArrowDown size={16} aria-hidden="true" /></a>
                 <a className={styles.textLink} href="#producao">Ver como funciona a produção <ArrowDown size={16} aria-hidden="true" /></a>
               </div>
             </div>
@@ -258,6 +259,12 @@ export default function Institucional() {
             <h2 id="contato-title">Veja o fluxo com a realidade do seu serviço.</h2>
             <div>
               <p className={styles.lead}>A demonstração percorre a ficha no Anest+ Pro, a conferência no hospital e a gestão da competência pela equipe responsável.</p>
+              <section className={styles.contractDetails} aria-labelledby="contratacao">
+                <h3 id="contratacao" tabIndex={-1}>Como funciona a contratação</h3>
+                <p>O grupo médico ou hospital contrata o Anest+. Os profissionais usam o mesmo Anest+ Pro, com acesso institucional habilitado pelo vínculo à unidade e pelos módulos contratados. A assinatura individual da App Store cobre o uso pessoal. O acesso institucional depende da contratação pelo grupo ou hospital.</p>
+                <p>A implantação começa pela definição da unidade e dos responsáveis. Depois, a equipe valida os vínculos e testa o envio e o recebimento da primeira ficha. Se o contrato incluir Produção, a equipe responsável confere a regra de remuneração e valida o primeiro fechamento.</p>
+                <p>Cabe ao serviço encaminhar as fichas ao prontuário dentro do prazo de consulta de até 30 dias por ciclo de envio e arquivar os demonstrativos definitivos antes do fim da retenção financeira, de até seis meses após o encerramento do mês original da competência.</p>
+              </section>
               <div className={styles.actions}>
                 <a className={styles.darkButton} href={whatsappUrl} target="_blank" rel="noopener noreferrer">Agendar demonstração <ArrowRight size={17} aria-hidden="true" /></a>
                 <a className={styles.textLink} href={`mailto:${email}`}>Enviar e-mail <ArrowUpRight size={16} aria-hidden="true" /></a>
