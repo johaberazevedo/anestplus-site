@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Loader2, Send, X } from "lucide-react";
 import type { SupportProduct } from "@/lib/support-chat/knowledge";
@@ -52,14 +53,9 @@ const QUICK_ACTIONS = [
   { label: "PIN", message: "Esqueci meu PIN" },
 ];
 
-const PRODUCTION_QUICK_ACTIONS = [
-  { label: "Acessar produção", message: "Não consigo acessar" },
-  { label: "Nada apareceu", message: "Não apareceu nada" },
-  { label: "Copiar linhas", message: "Não copiou para a planilha" },
-  { label: "Revisar", message: "O que significa revisar?" },
-  { label: "Baixar PDF", message: "Não baixa o PDF" },
-  { label: "Versões extras", message: "O que são versões extras?" },
-];
+const ProductionSupportChat = dynamic(() => import("./ProductionSupportChat"), {
+  ssr: false,
+});
 
 function createMessage(role: ChatRole, content: string): ChatMessage {
   return {
@@ -84,6 +80,10 @@ function MessageText({ content }: { content: string }) {
 }
 
 export function SupportChatWidget({ area = "general" }: SupportChatWidgetProps) {
+  return area === "production" ? <ProductionSupportChat /> : <GeneralSupportChat />;
+}
+
+function GeneralSupportChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     createMessage("assistant", INITIAL_MESSAGE),
@@ -98,11 +98,7 @@ export function SupportChatWidget({ area = "general" }: SupportChatWidgetProps) 
 
   const hasConversation = messages.length > 1;
 
-  const visibleQuickActions = useMemo(() => {
-    const actions = area === "production" ? PRODUCTION_QUICK_ACTIONS : QUICK_ACTIONS;
-    if (hasConversation) return actions.slice(0, 4);
-    return actions;
-  }, [area, hasConversation]);
+  const visibleQuickActions = hasConversation ? QUICK_ACTIONS.slice(0, 4) : QUICK_ACTIONS;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -129,7 +125,7 @@ export function SupportChatWidget({ area = "general" }: SupportChatWidgetProps) 
         body: JSON.stringify({
           message: trimmed,
           context: {
-            area,
+            area: "general",
             activeFlow,
             collected,
           },
