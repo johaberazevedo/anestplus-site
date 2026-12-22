@@ -4,8 +4,21 @@ import { useEffect, useMemo, useRef, useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabaseClient";
+import { SupportChatErrorBoundary } from "@/components/support-chat/SupportChatErrorBoundary";
 import PreAnestheticPanel from "./PreAnestheticPanel";
+
+const SupportChatWidget = dynamic(
+  () =>
+    import("@/components/support-chat/SupportChatWidget").then(
+      (mod) => mod.SupportChatWidget
+    ),
+  {
+    ssr: false,
+    loading: () => null,
+  }
+);
 
 type FichaResumo = {
   id: string;
@@ -105,6 +118,7 @@ export default function ProDashboardPage() {
   const [documentTab, setDocumentTab] = useState<"anesthesia" | "pre">("anesthesia");
 
   const [userId, setUserId] = useState<string>("");
+  const [sessionUserId, setSessionUserId] = useState("");
   const [crm, setCrm] = useState<string>("");
   const [rqe, setRqe] = useState<string>("");
   const [fullName, setFullName] = useState<string>("");
@@ -178,6 +192,8 @@ export default function ProDashboardPage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Desmontar o suporte se a sessão deixar de corresponder ao titular do painel.
+      setSessionUserId(session?.user.id ?? "");
       if (consultaContexto.current && consultaContexto.current.dono !== session?.user.id) {
         consultaContexto.current.controller.abort();
         consultaContexto.current = null;
@@ -1091,6 +1107,12 @@ export default function ProDashboardPage() {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {userId && sessionUserId === userId && !isSigningOut ? (
+        <SupportChatErrorBoundary>
+          <SupportChatWidget area="pro" />
+        </SupportChatErrorBoundary>
       ) : null}
     </main>
   );

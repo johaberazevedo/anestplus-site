@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
+import { SupportMascot } from "./SupportMascot";
 import {
   ArrowLeft, BookOpen, ChevronDown, ChevronRight, CircleUserRound, Copy,
   ExternalLink, FileDown, FilePenLine, FileQuestion, Headphones, History, House,
@@ -256,7 +257,7 @@ export default function GeneralSupportChat() {
         onClick={() => setOpen(true)}
         className={"fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[95] size-14 overflow-hidden rounded-full border border-[#b9963b]/25 bg-white shadow-2xl shadow-zinc-950/20 ring-4 ring-[#162014]/8 transition motion-safe:hover:scale-[1.03] hover:ring-[#b9963b]/18 sm:right-5 " + focusStyle + (open ? " invisible" : "")}
       >
-        <Image src="/brand/anestonly-symbol.png" alt="" width={56} height={56} className="size-14 object-cover" />
+        <SupportMascot open={open} />
       </button>
       {open && (
         <section
