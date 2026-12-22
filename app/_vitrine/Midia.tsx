@@ -92,28 +92,14 @@ export function useVideo(filme: Filme) {
   return { video, pausado, iniciar, alternar };
 }
 
-const Sala = createContext<ReturnType<typeof useVideo> | null>(null);
 export function VideoSala() {
-  const sala = useContext(Sala);
+  const { video } = useVideo("sala");
   return (
     <div className="theatre" aria-hidden="true">
-      <video ref={sala?.video} id="sala" muted loop playsInline preload="none"
+      <video ref={video} id="sala" muted loop playsInline preload="none"
         poster={midias + "centro.webp"} tabIndex={-1} />
     </div>
   );
-}
-export function ControleSala() {
-  const sala = useContext(Sala);
-  const texto = (sala?.pausado ? "Reproduzir" : "Pausar") + " vídeo de fundo";
-  return (
-    <button id="motion" title={texto} aria-label={texto} onClick={sala?.alternar}>
-      <Icone nome={sala?.pausado ? "play" : "pause"} />
-    </button>
-  );
-}
-function Fundo({ children }: { children: ReactNode }) {
-  const sala = useVideo("sala");
-  return <Sala.Provider value={sala}>{children}</Sala.Provider>;
 }
 
 type Destaque = { tipo: "foto"; nome: Imagem; alt: string } | { tipo: "video"; nome: Filme };
@@ -230,7 +216,7 @@ export function Galeria({ children, className, publico }: {
 
   return (
     <div className={className} data-mode={publico} onClick={abrir}>
-      <EmDetalhe.Provider value={!!item}><Fundo>{children}</Fundo></EmDetalhe.Provider>
+      <EmDetalhe.Provider value={!!item}>{children}</EmDetalhe.Provider>
       <dialog id="viewer" ref={visor} aria-label="Detalhe do produto" onClose={() => exibir(null)}
         onClick={e => {
           if (e.target === e.currentTarget || (e.target as Element).classList.contains("canvas")) e.currentTarget.close();

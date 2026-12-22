@@ -292,8 +292,7 @@
 .vitrine :global(.gold) { background: #fffefa; color: #121b16; font-weight: 710; transition: transform .22s,background .22s; }
 .vitrine :global(.gold):hover { background: #f5ebc6; transform: translateY(-2px); }
 .vitrine :global(.actions) :global(.text),
-.vitrine :global(.login),
-.vitrine :global(#motion) {
+.vitrine :global(.login) {
   background: #fff1;
   border: 1px solid #ffffff42;
   backdrop-filter: blur(10px);
@@ -301,21 +300,8 @@
   transition: background .24s;
 }
 .vitrine :global(.actions) :global(.text):hover,
-.vitrine :global(#motion):hover,
 .vitrine :global(.tools) :global(.login):hover { background: #ffffff23; }
 .vitrine :global(.play) { display: flex; justify-content: center; align-items: center; }
-.vitrine :global(#motion) {
-  position: absolute;
-  bottom: 26px;
-  right: 0;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  z-index: 3;
-}
 .vitrine :global(.fine),
 .vitrine :global(.closing) small { font-size: 13px; color: #c8d1cc; }
 
@@ -452,8 +438,6 @@
   .vitrine :global(.actions) :global(.text) { min-height: 50px; font-size: 15px; gap: 9px; padding: 13px 17px; border-radius: 13px; }
   .vitrine :global(.fine),
   .vitrine :global(.closing) small { font-size: 12.5px; max-width: 28em; margin-top: 15px; }
-  .vitrine :global(#motion) { top: calc(var(--air) - 50px); width: 36px; height: 36px; bottom: auto; background: #040d0d70; }
-  .vitrine :global(#motion) svg { height: 16px; width: 16px; }
   .vitrine :global(.proof)>:global(.bound) { display: grid; gap: 20px; padding: 29px 0; }
   .vitrine :global(.fact),
   .vitrine :global(.hosp) { width: min(490px,89vw); justify-self: center; gap: 10px; }

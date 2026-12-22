@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Destino } from "./Destino";
 import { Foto, Icone } from "./Foto";
-import { Galeria, VideoSala, ControleSala } from "./Midia";
+import { Galeria, VideoSala } from "./Midia";
 import { perguntas } from "./perguntas";
 import styles from "../vitrine-home.module.css";
 
@@ -71,7 +71,6 @@ export function Estrutura({ institucional = false, className = "", children }: {
               <p className="fine ind">7 dias grátis com <strong>ANESTFRIEND</strong>. Depois, R$&nbsp;89,90/mês. Cancele pela App Store.</p>
             )}
           </div>
-          <ControleSala />
         </section>
       </div>
       <main>
